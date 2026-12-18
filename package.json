@@ -1,0 +1,15 @@
+{
+  "name": "repo",
+  "version": "1.0.0",
+  "description": "An elemental card battler for the make.fun \"Make the best card game\" bounty.",
+  "main": "capture-screenshots.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "playwright": "^1.66.1"
+  }
+}

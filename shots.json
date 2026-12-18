@@ -1,0 +1,8 @@
+{
+  "shots": [
+    { "name": "1-title", "params": "?shot=start" },
+    { "name": "2-play", "params": "?shot=play" },
+    { "name": "3-win", "params": "?shot=win" },
+    { "name": "4-loss", "params": "?shot=loss" }
+  ]
+}
