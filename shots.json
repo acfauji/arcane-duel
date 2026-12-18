@@ -1,8 +1,8 @@
 {
   "shots": [
-    { "name": "1-title", "params": "?shot=start" },
-    { "name": "2-play", "params": "?shot=play" },
-    { "name": "3-win", "params": "?shot=win" },
-    { "name": "4-loss", "params": "?shot=loss" }
+    { "name": "1-hero", "params": "?shot=hero" },
+    { "name": "2-title", "params": "?shot=start" },
+    { "name": "3-victory", "params": "?shot=win" },
+    { "name": "4-defeat", "params": "?shot=loss" }
   ]
 }

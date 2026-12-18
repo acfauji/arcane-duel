@@ -60,7 +60,8 @@ function frame(now) {
 
   // Screenshot mode
   if (shot) {
-    renderer.draw(game.getState(), screen);
+    const staged = game.getState();
+    renderer.draw({ ...staged, hoverHandIndex: staged.overlay?.handIndex ?? -1 }, screen);
     return;
   }
 
@@ -68,15 +69,17 @@ function frame(now) {
   last = now;
 
   // Update animations, process game logic
-  renderer.draw(game.getState(), screen);
+  renderer.draw({ ...game.getState(), hoverHandIndex: input.getHoverHandIndex() }, screen);
 }
 
 async function runShot() {
   await stageShot(shot, game);
   // Render twice for stability
-  renderer.draw(game.getState(), screen);
+  const staged = game.getState();
+  renderer.draw({ ...staged, hoverHandIndex: staged.overlay?.handIndex ?? -1 }, screen);
   await new Promise(r => requestAnimationFrame(r));
-  renderer.draw(game.getState(), screen);
+  const again = game.getState();
+  renderer.draw({ ...again, hoverHandIndex: again.overlay?.handIndex ?? -1 }, screen);
   window.__shotReady = true;
 }
 

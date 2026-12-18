@@ -17,9 +17,9 @@ node serve.ts
 
 ## Screenshots
 
-| Title | Play | Win | Loss |
-|-------|------|-----|------|
-| ![Title](screenshots/1-title.jpg) | ![Play](screenshots/2-play.jpg) | ![Win](screenshots/3-win.jpg) | ![Loss](screenshots/4-loss.jpg) |
+| Hero (cover) | Title | Victory | Defeat |
+|--------------|-------|---------|--------|
+| ![Hero](screenshots/1-hero.jpg) | ![Title](screenshots/2-title.jpg) | ![Victory](screenshots/3-victory.jpg) | ![Defeat](screenshots/4-defeat.jpg) |
 
 ## Game Features
 

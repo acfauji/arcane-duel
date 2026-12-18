@@ -306,6 +306,7 @@ export function createGame(randomSeed, playerElement = null) {
   let pendingAction = null;
   let selectedCard = null; // { source: 'hand'|'board', index, card }
   let dragState = null; // { card, x, y, source, index }
+  let overlay = null; // staged presentation extras (verdict banner, forecast, cast trail); never set in play
   let animations = [];
   let eventLog = [];
   let nextInstanceId = DECK_SIZE * 2 + 100;
@@ -325,7 +326,7 @@ export function createGame(randomSeed, playerElement = null) {
   function getState() {
     return {
       player, opponent, currentPlayer, turn, phase, gameOver, winner, screen,
-      selectedCard, dragState, animations: animations.map(a => ({ ...a })),
+      selectedCard, dragState, overlay, animations: animations.map(a => ({ ...a })),
       eventLog: eventLog.slice(-20),
     };
   }
@@ -630,6 +631,8 @@ export function createGame(randomSeed, playerElement = null) {
   // Screenshot staging: move the screen without dealing a new game.
   function setScreen(next) { screen = next; notify(); }
   function setTurn(next) { turn = next; }
+  // Screenshot staging only: attach presentation extras the renderer draws over the table.
+  function setOverlay(next) { overlay = next; }
 
   return {
     getState,
@@ -638,6 +641,7 @@ export function createGame(randomSeed, playerElement = null) {
     beginGame,
     setScreen,
     setTurn,
+    setOverlay,
     handleCardClick,
     handleBoardClick,
     handleHeroClick,

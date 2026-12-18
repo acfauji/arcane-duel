@@ -365,29 +365,36 @@ export function createRenderer(canvas) {
   }
 
   function drawEndTurnButton(state) {
-    const btnW = 160;
-    const btnH = 50;
+    const btnW = 196;
+    const btnH = 62;
     const btnX = FIELD.width / 2 - btnW / 2;
-    const btnY = FIELD.height / 2 - 48;
+    const btnY = FIELD.height / 2 - 52;
 
     const hover = state.hoverEndTurn;
-    ctx.fillStyle = hover ? PALETTE.buttonActive : PALETTE.button;
-    roundRect(ctx, btnX, btnY, btnW, btnH, 12);
+    const g = ctx.createLinearGradient(btnX, btnY, btnX, btnY + btnH);
+    g.addColorStop(0, hover ? '#ffe680' : '#ffd700');
+    g.addColorStop(1, hover ? '#ffb300' : '#e09a00');
+    ctx.fillStyle = g;
+    roundRect(ctx, btnX, btnY, btnW, btnH, 14);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 246, 200, 0.9)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, btnX, btnY, btnW, btnH, 14);
+    ctx.stroke();
 
     // Arrow icon
-    ctx.fillStyle = PALETTE.turnArrow;
+    ctx.fillStyle = '#3a2400';
     ctx.beginPath();
-    ctx.moveTo(btnX + btnW / 2 - 10, btnY + btnH / 2 - 12);
-    ctx.lineTo(btnX + btnW / 2 + 10, btnY + btnH / 2);
-    ctx.lineTo(btnX + btnW / 2 - 10, btnY + btnH / 2 + 12);
+    ctx.moveTo(btnX + btnW / 2 - 34, btnY + btnH / 2 - 13);
+    ctx.lineTo(btnX + btnW / 2 - 12, btnY + btnH / 2);
+    ctx.lineTo(btnX + btnW / 2 - 34, btnY + btnH / 2 + 13);
     ctx.closePath();
     ctx.fill();
 
-    ctx.font = getFont(18, 'bold');
-    ctx.fillStyle = PALETTE.text;
+    ctx.font = getFont(20, 'bold');
+    ctx.fillStyle = '#3a2400';
     ctx.textAlign = 'center';
-    ctx.fillText('End Turn', btnX + btnW / 2 + 20, btnY + btnH / 2 + 6);
+    ctx.fillText('End Turn', btnX + btnW / 2 + 10, btnY + btnH / 2 + 7);
   }
 
   function drawCreature(creature, x, y, isPlayer, isSelected, isHovered, exhausted, frozen) {
@@ -681,6 +688,133 @@ export function createRenderer(canvas) {
     drawCardArt(ctx, card, 6, 62, w - 12, h - 78, card.element);
 
     ctx.restore();
+  }
+
+  // Presentation extras staged for a screenshot (never set during play): a cast trail,
+  // a verdict banner, a combat forecast and a shortcut bar, drawn over the table.
+  function drawHeroOverlay(state) {
+    const o = state.overlay;
+    if (!o) return;
+
+    const gold = '#ffd700';
+    const ember = '#ff7a1a';
+
+    if (o.cast) {
+      // Ember trail from the highlighted hand card to the enemy hero.
+      const from = { x: FIELD.width / 2, y: 556 };
+      const to = { x: 110, y: 92 };
+      const ctrl = { x: 330, y: 250 };
+      const at = (t) => ({
+        x: (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * ctrl.x + t * t * to.x,
+        y: (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * ctrl.y + t * t * to.y,
+      });
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40;
+        const p = at(t);
+        const r = 2 + 9 * t * t;
+        ctx.fillStyle = `rgba(255, ${120 + Math.round(80 * t)}, 30, ${0.10 + 0.55 * t})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Projectile head.
+      const head = at(0.72);
+      const glow = ctx.createRadialGradient(head.x, head.y, 2, head.x, head.y, 34);
+      glow.addColorStop(0, '#fff6c8');
+      glow.addColorStop(0.35, '#ffd34d');
+      glow.addColorStop(1, 'rgba(255,90,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(head.x, head.y, 34, 0, Math.PI * 2);
+      ctx.fill();
+      // Impact rings on the hero.
+      ctx.strokeStyle = 'rgba(255, 179, 64, 0.9)';
+      ctx.lineWidth = 3;
+      [26, 40, 54].forEach((r, i) => {
+        ctx.globalAlpha = 0.7 - i * 0.18;
+        ctx.beginPath();
+        ctx.arc(to.x, to.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+      // Floating damage number.
+      ctx.font = getFont(64, 'bold');
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = 'rgba(40, 0, 0, 0.85)';
+      ctx.strokeText('-4', 300, 178);
+      ctx.fillStyle = '#fff2b0';
+      ctx.fillText('-4', 300, 178);
+    }
+
+    if (o.verdict) {
+      const bx = 776;
+      const by = 248;
+      const bw = 456;
+      const bh = 104;
+      const g = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+      g.addColorStop(0, 'rgba(60, 8, 8, 0.94)');
+      g.addColorStop(1, 'rgba(30, 6, 20, 0.94)');
+      ctx.fillStyle = g;
+      roundRect(ctx, bx, by, bw, bh, 16);
+      ctx.fill();
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 3;
+      roundRect(ctx, bx, by, bw, bh, 16);
+      ctx.stroke();
+      ctx.font = getFont(58, 'bold');
+      ctx.textAlign = 'center';
+      ctx.fillStyle = gold;
+      ctx.shadowColor = 'rgba(255, 120, 0, 0.9)';
+      ctx.shadowBlur = 24;
+      ctx.fillText(o.verdict, bx + bw / 2, by + 66);
+      ctx.shadowBlur = 0;
+      if (o.sub) {
+        ctx.font = getFont(18, 'bold');
+        ctx.fillStyle = '#ffd9a0';
+        ctx.fillText(o.sub, bx + bw / 2, by + 92);
+      }
+    }
+
+    if (o.forecast && o.forecast.length) {
+      const fx = 812;
+      const fy = 430;
+      const fw = 420;
+      const fh = 52 + o.forecast.length * 24;
+      ctx.fillStyle = 'rgba(10, 12, 22, 0.88)';
+      roundRect(ctx, fx, fy, fw, fh, 10);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.65)';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, fx, fy, fw, fh, 10);
+      ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.font = getFont(13, 'bold');
+      ctx.fillStyle = gold;
+      ctx.fillText('COMBAT FORECAST', fx + 14, fy + 22);
+      o.forecast.forEach((line, i) => {
+        ctx.font = getFont(15, i === 0 ? 'bold' : 'normal');
+        ctx.fillStyle = i === 0 ? '#ffffff' : '#ffc46b';
+        ctx.fillText(line, fx + 14, fy + 46 + i * 24);
+      });
+    }
+
+    if (o.shortcuts) {
+      ctx.font = getFont(14, 'bold');
+      const w = ctx.measureText(o.shortcuts).width + 36;
+      const sx = FIELD.width / 2 - w / 2;
+      const sy = 390;
+      ctx.fillStyle = 'rgba(10, 12, 22, 0.82)';
+      roundRect(ctx, sx, sy, w, 30, 15);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.45)';
+      ctx.lineWidth = 1;
+      roundRect(ctx, sx, sy, w, 30, 15);
+      ctx.stroke();
+      ctx.fillStyle = '#ffe9a8';
+      ctx.textAlign = 'center';
+      ctx.fillText(o.shortcuts, FIELD.width / 2, sy + 20);
+    }
   }
 
   function drawAnimations(state) {
@@ -1057,6 +1191,7 @@ export function createRenderer(canvas) {
     drawBoardCreatures(state);
     drawOpponentHand(state);
     drawHand(state);
+    drawHeroOverlay(state);
 
     if (screen === SCREEN.WIN || screen === SCREEN.LOSS) {
       drawScreenPanel({ ...state, screen });
