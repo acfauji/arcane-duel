@@ -3,8 +3,8 @@
 An elemental card battler for the make.fun "Make the best card game" bounty.
 
 [![make.fun](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
-[![rank](https://make.fun/badge/best-card-game-20261218-0000/<owner>/<repo>/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
-[![reward](https://make.fun/badge/best-card-game-20261218-0000/<owner>/<repo>/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![rank](https://make.fun/badge/best-card-game-20261218-0000/acfauji/arcane-duel/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/acfauji/arcane-duel/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
 
 ## Play
 
