@@ -4,3 +4,4 @@ package-lock.json
 capture-screenshots.js
 *.log
 .DS_Store
+out/

@@ -28,9 +28,9 @@ export const LANE = {
 };
 
 export const HAND = {
-  y: 640,
-  fanRadius: 320,
-  fanAngle: 0.6,
+  y: 845,
+  fanRadius: 285,
+  fanAngle: 1.0,
   hoverLift: 30,
   drawDuration: 0.35,
   playDuration: 0.45,

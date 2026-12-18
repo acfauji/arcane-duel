@@ -4,6 +4,7 @@
 import { FIELD, STEP, SCREEN, PHASE } from './config.js';
 import { createGame } from './game.js';
 import { createRandom } from './random.js';
+import { CARD_POOL, instantiateCard } from './cards.js';
 
 const SHOT_SEED = 0xA1C4E3; // Fixed seed for reproducibility
 
@@ -20,10 +21,8 @@ async function runSteps(game, count) {
 
 /** Stage the title screen. */
 export async function stageTitle(game) {
-  // Game starts at title screen automatically
-  game.beginGame();
-  // Just need to render one frame
-  await wait(100);
+  // The title screen is the boot state: draw it without dealing a game.
+  await wait(60);
   return { screen: SCREEN.TITLE };
 }
 
@@ -31,98 +30,76 @@ export async function stageTitle(game) {
 export async function stagePlay(game) {
   game.beginGame();
 
-  // Simulate a few turns to get a good board state
-  const { player, opponent, random } = game._internals;
+  const { player, opponent } = game._internals;
 
-  // Give both players some mana and cards
-  player.maxMana = 5;
-  player.mana = 5;
+  player.maxMana = 6;
+  player.mana = 6;
   opponent.maxMana = 5;
-  opponent.mana = 3;
+  opponent.mana = 4;
 
-  // Put creatures on board for player
-  const playerCards = [
-    { id: 'fire_2', name: 'Flame Imp', cost: 2, attack: 3, health: 2, element: 'FIRE', type: 'creature', abilities: [] },
-    { id: 'water_3', name: 'Coral Defender', cost: 3, attack: 1, health: 5, element: 'WATER', type: 'creature', abilities: ['taunt'] },
-    { id: 'earth_2', name: 'Stonehide Boar', cost: 2, attack: 3, health: 3, element: 'EARTH', type: 'creature', abilities: [] },
-  ];
+  let instance = 5000;
+  const place = (target, slot, cardId) => {
+    target.board[slot] = instantiateCard(CARD_POOL[cardId], instance++);
+  };
 
-  const opponentCards = [
-    { id: 'air_2', name: 'Wind Rider', cost: 2, attack: 2, health: 2, element: 'AIR', type: 'creature', abilities: ['windfury'] },
-    { id: 'fire_3', name: 'Lava Guardian', cost: 3, attack: 2, health: 5, element: 'FIRE', type: 'creature', abilities: ['taunt'] },
-  ];
+  // Player side: a developed board with a taunt wall and a windfury threat.
+  place(player, 0, 'fire_2');       // Flame Imp 3/2
+  place(player, 1, 'water_3');      // Coral Defender, taunt
+  place(player, 2, 'earth_4');      // Venomous Thorn, poisonous
+  place(player, 3, 'air_3');        // windfury creature
 
-  // Instantiate cards
-  function makeInstance(template, id) {
-    return {
-      ...template,
-      _instanceId: id,
-      _exhausted: false,
-      _attacksThisTurn: 0,
-      _divineShield: template.abilities?.includes('divine_shield') ?? false,
-      _taunt: template.abilities?.includes('taunt') ?? false,
-      _charge: template.abilities?.includes('charge') ?? false,
-      _windfury: template.abilities?.includes('windfury') ?? false,
-      _poisonous: template.abilities?.includes('poisonous') ?? false,
-      _lifesteal: template.abilities?.includes('lifesteal') ?? false,
-      _spellDamage: template.abilities?.includes('spell_damage') ?? false,
-    };
-  }
+  // Opponent side: a mirrored mid-game board.
+  place(opponent, 0, 'air_2');
+  place(opponent, 1, 'fire_3');     // Lava Guardian, taunt
+  place(opponent, 2, 'water_4');
+  place(opponent, 3, 'earth_3');
 
-  playerCards.forEach((c, i) => {
-    if (i < 4) player.board[i] = makeInstance(c, 1000 + i);
-  });
-  opponentCards.forEach((c, i) => {
-    if (i < 4) opponent.board[i] = makeInstance(c, 2000 + i);
-  });
-
-  // Set life totals
   player.life = 16;
   opponent.life = 12;
 
-  // Add some cards to hand
-  const handCards = [
-    { id: 'fire_4', name: 'Inferno Drake', cost: 5, attack: 5, health: 4, element: 'FIRE', type: 'creature', abilities: ['lifesteal'] },
-    { id: 'water_s2', name: 'Healing Rain', cost: 2, element: 'WATER', type: 'spell', abilities: [], spellHeal: 6 },
-    { id: 'earth_4', name: 'Venomous Thorn', cost: 3, attack: 2, health: 3, element: 'EARTH', type: 'creature', abilities: ['poisonous'] },
+  // Player hand: a curve of creatures and spells.
+  player.hand = [
+    instantiateCard(CARD_POOL['fire_4'], instance++),
+    instantiateCard(CARD_POOL['water_s2'], instance++),
+    instantiateCard(CARD_POOL['earth_2'], instance++),
+    instantiateCard(CARD_POOL['air_s2'], instance++),
+    instantiateCard(CARD_POOL['fire_s3'], instance++),
   ];
-  handCards.forEach((c, i) => {
-    player.hand[i] = makeInstance(c, 3000 + i);
-  });
+  opponent.hand = [
+    instantiateCard(CARD_POOL['water_1'], instance++),
+    instantiateCard(CARD_POOL['earth_s1'], instance++),
+    instantiateCard(CARD_POOL['air_4'], instance++),
+    instantiateCard(CARD_POOL['fire_1'], instance++),
+    instantiateCard(CARD_POOL['water_s3'], instance++),
+  ];
 
-  game.getState().turn = 5;
-  game.getState().phase = PHASE.MAIN;
-  game.getState().currentPlayer = 0;
+  game.setTurn(6);
 
   await wait(100);
   return { screen: SCREEN.PLAY };
 }
 
-/** Stage a win screen. */
+/** Stage a win screen over a finished board. */
 export async function stageWin(game) {
-  game.beginGame();
-  const state = game.getState();
-  state.screen = SCREEN.WIN;
-  state.player.life = 14;
-  state.opponent.life = 0;
-  state.turn = 7;
-  state.winner = 'player';
-  game.notify();
-  await wait(100);
+  await stagePlay(game);
+  const { player, opponent } = game._internals;
+  player.life = 14;
+  opponent.life = 0;
+  game.setTurn(9);
+  game.setScreen(SCREEN.WIN);
+  await wait(80);
   return { screen: SCREEN.WIN };
 }
 
-/** Stage a loss screen. */
+/** Stage a loss screen over a finished board. */
 export async function stageLoss(game) {
-  game.beginGame();
-  const state = game.getState();
-  state.screen = SCREEN.LOSS;
-  state.player.life = 0;
-  state.opponent.life = 8;
-  state.turn = 6;
-  state.winner = 'opponent';
-  game.notify();
-  await wait(100);
+  await stagePlay(game);
+  const { player, opponent } = game._internals;
+  player.life = 0;
+  opponent.life = 8;
+  game.setTurn(7);
+  game.setScreen(SCREEN.LOSS);
+  await wait(80);
   return { screen: SCREEN.LOSS };
 }
 

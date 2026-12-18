@@ -215,14 +215,14 @@ function aiTakeTurn(gameState) {
       // Find empty board slot
       const slot = ai.board.findIndex(c => !c);
       if (slot >= 0) {
-        playCardFromHand(gameState, 1, handIndex, slot);
+        gameState.playCardFromHand(gameState, 1, handIndex, slot);
         continue;
       }
     } else if (card.type === CARD_TYPE.SPELL) {
       // Cast spell with basic targeting
       const target = selectSpellTarget(card, gameState, 1);
       if (target) {
-        playCardFromHand(gameState, 1, handIndex, null, target);
+        gameState.playCardFromHand(gameState, 1, handIndex, null, target);
         continue;
       }
     }
@@ -254,15 +254,15 @@ function aiTakeTurn(gameState) {
       }
 
       if (bestTarget.type === TARGET.PLAYER) {
-        attackHero(gameState, 1, index);
+        gameState.attackHero(gameState, 1, index);
       } else {
-        attackCreature(gameState, 1, index, bestTarget.index);
+        gameState.attackCreature(gameState, 1, index, bestTarget.index);
       }
     }
   });
 
   // End turn
-  endTurn(gameState);
+  gameState.endTurn();
 }
 
 /** Select a target for a spell (AI). */
@@ -372,6 +372,8 @@ export function createGame(randomSeed, playerElement = null) {
   }
 
   function checkGameOver() {
+    player.life = Math.max(0, player.life);
+    opponent.life = Math.max(0, opponent.life);
     if (player.life <= 0 && opponent.life <= 0) {
       gameOver = true; winner = 'draw'; screen = SCREEN.LOSS; // Draw counts as loss for ranking
     } else if (player.life <= 0) {
@@ -485,6 +487,11 @@ export function createGame(randomSeed, playerElement = null) {
 
   // ---- Input Handlers ----
   function handleCardClick(source, index) {
+    if (source === 'title' || source === 'win' || source === 'loss') {
+      beginGame();
+      notify();
+      return;
+    }
     if (gameOver || currentPlayer !== 0) return;
     if (phase !== PHASE.MAIN) return;
 
@@ -615,14 +622,22 @@ export function createGame(randomSeed, playerElement = null) {
   // Start game
   function beginGame() {
     screen = SCREEN.PLAY;
+    if (player.maxMana < 1) player.maxMana = 1;
+    if (opponent.maxMana < 1) opponent.maxMana = 1;
     startTurn(0);
   }
+
+  // Screenshot staging: move the screen without dealing a new game.
+  function setScreen(next) { screen = next; notify(); }
+  function setTurn(next) { turn = next; }
 
   return {
     getState,
     subscribe,
     notify,
     beginGame,
+    setScreen,
+    setTurn,
     handleCardClick,
     handleBoardClick,
     handleHeroClick,

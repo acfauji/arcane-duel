@@ -1,5 +1,7 @@
 // Input handling: keyboard, mouse, touch. Produces clean actions for the game loop.
 
+import { HAND, CARD } from './config.js';
+
 export const ACTION_PLAY_CARD = 1;
 export const ACTION_ATTACK = 2;
 export const ACTION_END_TURN = 4;
@@ -35,9 +37,9 @@ export function createInput(canvas, game) {
 
   function getHandCardBounds(index, handSize) {
     const fanCenter = 640;
-    const fanY = 640;
-    const fanRadius = 320;
-    const fanAngle = 0.6;
+    const fanY = HAND.y;
+    const fanRadius = HAND.fanRadius;
+    const fanAngle = HAND.fanAngle;
     const angle = fanAngle / Math.max(1, handSize - 1);
     const startAngle = -fanAngle / 2;
     const cardAngle = startAngle + index * angle;
@@ -46,16 +48,17 @@ export function createInput(canvas, game) {
       x: fanCenter + Math.sin(cardAngle) * radius,
       y: fanY - Math.cos(cardAngle) * radius,
       angle: cardAngle,
-      width: 126,
-      height: 180,
+      width: CARD.width * 0.8,
+      height: CARD.height * 0.8,
     };
   }
 
   function pointInRotatedRect(px, py, rect) {
-    // Translate to card center
-    const dx = px - rect.x;
-    const dy = py - rect.y;
-    // Rotate by -angle
+    // rect.x, rect.y is the card's top-left corner before rotation
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    const dx = px - rect.x - cx;
+    const dy = py - rect.y - cy;
     const cos = Math.cos(-rect.angle);
     const sin = Math.sin(-rect.angle);
     const rx = dx * cos - dy * sin;
@@ -67,15 +70,17 @@ export function createInput(canvas, game) {
     const { x, y } = screenToLogical(clientX, clientY);
     const state = game.getState();
 
-    // Check hand hover
+    // Check hand hover (topmost card wins: iterate back to front)
     hoverHandIndex = -1;
     if (state.player && state.player.hand) {
-      state.player.hand.forEach((_, i) => {
-        const bounds = getHandCardBounds(i, state.player.hand.length);
+      const hand = state.player.hand;
+      for (let i = hand.length - 1; i >= 0; i--) {
+        const bounds = getHandCardBounds(i, hand.length);
         if (pointInRotatedRect(x, y, bounds)) {
           hoverHandIndex = i;
+          break;
         }
-      });
+      }
     }
 
     // Check end turn button hover
@@ -83,7 +88,7 @@ export function createInput(canvas, game) {
     if (state.currentPlayer === 0 && state.phase === 'main' && !state.gameOver) {
       const btnW = 160, btnH = 50;
       const btnX = 640 - btnW / 2;
-      const btnY = 360 + 60;
+      const btnY = 312;
       if (x >= btnX && x <= btnX + btnW && y >= btnY && y <= btnY + btnH) {
         hoverEndTurn = true;
       }
@@ -125,8 +130,8 @@ export function createInput(canvas, game) {
     const state = game.getState();
 
     // Title screen
-    if (state.screen === 'title' && state.titleButton) {
-      const b = state.titleButton;
+    if (state.screen === 'title') {
+      const b = { x: 640 - 150, y: 540, w: 300, h: 68 };
       if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
         game.handleCardClick('title', 0); // Reuse for start
         return;
@@ -134,17 +139,10 @@ export function createInput(canvas, game) {
     }
 
     // Win/Loss screens
-    if (state.screen === 'win' && state.winButton) {
-      const b = state.winButton;
+    if (state.screen === 'win' || state.screen === 'loss') {
+      const b = { x: 640 - 130, y: 450, w: 260, h: 56 };
       if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
-        game.handleCardClick('win', 0);
-        return;
-      }
-    }
-    if (state.screen === 'loss' && state.lossButton) {
-      const b = state.lossButton;
-      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
-        game.handleCardClick('loss', 0);
+        game.handleCardClick(state.screen, 0);
         return;
       }
     }
@@ -167,40 +165,40 @@ export function createInput(canvas, game) {
 
     // Check board slots (enemy board for targeting)
     const opponentBoard = state.opponent?.board || [];
-    const boardY = 120;
-    const slotGap = 20;
-    const firstX = 120;
-    const cardW = 140;
+    const boardY = 150;
+    const slotStep = 125.2;
+    const firstCenterX = 592.2;
+    const cardW = 109;
 
     opponentBoard.forEach((creature, i) => {
       if (!creature) return;
-      const cx = firstX + i * (cardW + slotGap) + cardW / 2;
-      const cy = boardY + 100; // creature center
+      const cx = firstCenterX + i * slotStep;
+      const cy = boardY + 78; // creature center
       const dx = x - cx;
       const dy = y - cy;
-      if (dx * dx + dy * dy < 80 * 80) {
+      if (dx * dx + dy * dy < 62 * 62) {
         game.handleCardClick('board', i);
       }
     });
 
     // Check hero click (enemy hero area)
-    const heroX = 640;
-    const heroY = 60;
+    const heroX = 110;
+    const heroY = 100;
     const heroDist = Math.hypot(x - heroX, y - heroY);
-    if (heroDist < 100) {
+    if (heroDist < 70) {
       game.handleHeroClick(1);
     }
 
     // Check player board for selecting attackers
     const playerBoard = state.player?.board || [];
-    const playerBoardY = 480;
+    const playerBoardY = 372;
     playerBoard.forEach((creature, i) => {
       if (!creature) return;
-      const cx = firstX + i * (cardW + slotGap) + cardW / 2;
-      const cy = playerBoardY + 100;
+      const cx = firstCenterX + i * slotStep;
+      const cy = playerBoardY + 78;
       const dx = x - cx;
       const dy = y - cy;
-      if (dx * dx + dy * dy < 80 * 80) {
+      if (dx * dx + dy * dy < 62 * 62) {
         game.handleCardClick('board', i);
       }
     });

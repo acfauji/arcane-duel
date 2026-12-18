@@ -23,7 +23,7 @@ export const ABILITY = {
 
 /** A card template: all values are numbers or strings; functions are resolved at runtime. */
 export function createCard(data) {
-  return Object.freeze({
+  return {
     id: data.id,
     name: data.name,
     type: data.type,
@@ -47,7 +47,7 @@ export function createCard(data) {
     _spellDamage: data.abilities?.includes(ABILITY.SPELL_DAMAGE) ?? false,
     _deathrattle: data.abilities?.includes(ABILITY.DEATHRATTLE) ?? false,
     _battlecry: data.abilities?.includes(ABILITY.BATTLECRY) ?? false,
-  });
+  };
 }
 
 /** Create a fresh instance of a card template for gameplay. */
@@ -57,7 +57,7 @@ export function instantiateCard(template, instanceId) {
   card._exhausted = !card._charge;
   card._attacksThisTurn = 0;
   card._divineShield = template.abilities?.includes(ABILITY.DIVINE_SHIELD) ?? false;
-  return Object.freeze(card);
+  return card;
 }
 
 /** All collectible cards in the game, keyed by id. */
